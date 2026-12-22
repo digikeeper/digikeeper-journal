@@ -39,8 +39,8 @@ Limitations:
 - resolves the whole pending partition at once
 - every candidate becomes either applied or denied
 - for one record_id, at most one candidate may be applied
-- collision case is exceptional -> current outcome is deny all
-- successful resolve always creates both: candidates/applied/{partition} and candidates/denied/{partition}
+- two approvals for one record reject the whole request and leave it pending
+- the store writes each nonempty destination batch
 - resolved candidates are removed from candidates/pending/{partition} atomically
 Limitation:
 - resolve is blocked if candidates/applied/{partition} already exists
@@ -57,14 +57,33 @@ Limitation:
 Notes:
 - denied/{partition} is independent from compaction
 
-## Main invariants
-- canonical state lives in journal/{partition}
-- unresolved candidates live in candidates/pending/{partition}
-- resolve is atomic and partition-wide
-- successful resolve always creates both candidates/applied/{partition} and candidates/denied/{partition}
-- at most one unresolved applied candidate batch may exist per partition
-- compaction is replace-or-append by record_id
+## Journal invariants
 
+The journal is canonical. A candidate is a proposal against a specific revision.
+Approving an edit queues it for compaction. Only a partition rewrite changes what readers see.
+
+| Rule | Where to read it |
+| --- | --- |
+| Append starts a record at revision 1 with a distinct observation time and creation time. | [AppendRequest.NewRecord](../internal/domain/command/model/append.go) |
+| Edits preserve identity, source, request ID, both timestamps and base revision. A pinned schema wins. Otherwise only a type change requests the latest version. | [SubmitRequest.Propose](../internal/domain/command/model/submit.go) and [Record.WithContent](../internal/domain/core/record.go) |
+| Each pending candidate gets exactly one decision. A record can have many proposals and at most one approval. Response and destination order follow the pending file. | [ResolveRequest.Resolve](../internal/domain/command/model/resolve.go) |
+| Matching revisions advance once. A missing legacy revision counts as 1. Both stale and future revisions leave the row unchanged and contribute zero to the audit count. | [Compact](../internal/domain/command/model/compact.go) |
+| Existing rows keep their positions. Missing targets append in approval order. Replaying a batch produces the same rows and zero new applications. | [FuzzCompact](../internal/domain/command/model/invariants_test.go) |
+| Cleanup consumes every processed approval ID, including revision mismatches. The audit counts only newly installed edits. | [Rewrite.Audit](../internal/domain/command/model/audit.go) and [the lifecycle test](../internal/domain/command/model/lifecycle_test.go) |
+
+For example, if two reviewers propose changes to revision 4, approving both in one batch fails. Approving one and denying the other produces revision 5 at compaction. If cleanup fails, the same approval still targets revision 4. The retry leaves revision 5 untouched.
+
+Repeated decisions for a candidate, even identical ones, return HTTP 422 before storage changes. Duplicate record IDs, conflicting applied rows, inconsistent target IDs and revision overflow stop a rewrite before replacement. Inspect the partition and applied file before retrying these storage errors.
+
+### Changing a rule
+
+Start with a counterexample in the [model tests](../internal/domain/command/model/invariants_test.go). Change the rule in the model and keep locking, clocks, persistence and logging in the services. The import allowlist in [golangci-lint](../.golangci.yml) checks this dependency boundary. Treat nested payload maps as read-only.
+
+Run `just lint` and `just unit` for the regular checks. To explore more partitions run
+
+```sh
+just test ./internal/domain/command/model -fuzz=FuzzCompact -fuzztime=30s
+```
 
 ## Failure rules
 

@@ -8,28 +8,18 @@ import (
 	"time"
 	"uuid"
 
+	"github.com/digikeeper/digikeeper-journal/internal/domain/command/model"
 	"github.com/digikeeper/digikeeper-journal/internal/domain/core"
 	"github.com/digikeeper/digikeeper-journal/internal/domain/errs"
 	"github.com/digikeeper/digikeeper-journal/internal/infrastructure/storefs"
 )
 
-func (s *Service) AppendRecord(ctx context.Context, req AppendRequest, requestID string) (core.Record, error) {
+func (s *Service) AppendRecord(ctx context.Context, req model.AppendRequest, requestID string) (core.Record, error) {
 	version, err := s.schemas.LatestVersion(req.Type)
 	if err != nil {
 		return core.Record{}, fmt.Errorf("append schema: %w: %w", err, errs.ErrInvalidInput)
 	}
-	record := core.Record{
-		ID: uuid.NewV7().String(), Type: req.Type,
-		Meta:      core.RecordMeta{SchemaVersion: version, Revision: 1, Source: s.sourceRepo.ResolveID(req.ClientID)},
-		RequestID: requestID, CreatedAt: time.Now().UTC(), Timestamp: req.Timestamp,
-		Facets: req.Facets, Data: req.Data,
-	}
-	if record.Facets == nil {
-		record.Facets = map[string][]string{}
-	}
-	if record.Data == nil {
-		record.Data = map[string]any{}
-	}
+	record := req.NewRecord(uuid.NewV7().String(), requestID, time.Now().UTC(), s.sourceRepo.ResolveID(req.ClientID), version)
 	if err := s.schemas.Validate(record.Type, version, record); err != nil {
 		return core.Record{}, fmt.Errorf("append schema validation: %w: %w", err, errs.ErrInvalidInput)
 	}

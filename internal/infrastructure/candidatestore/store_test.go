@@ -31,10 +31,11 @@ func TestStoreCandidateLifecycle(t *testing.T) {
 		require.Len(t, pending, 1)
 		assert.Equal(t, candidate.ID, pending[0].ID)
 
-		candidate.Action = commandmodel.ApplyResolution
-		candidate.ResolvedBy = "tester"
-		candidate.ResolvedAt = time.Now().UTC()
-		require.NoError(t, store.MoveCandidates(ctx, tx, partition, []commandmodel.Candidate{candidate}, nil))
+		require.ErrorIs(t, store.MoveCandidates(ctx, tx, partition, commandmodel.ResolvedBatch{}), errs.ErrIncompleteResolution)
+		pending, err = store.ListPending(ctx, tx, partition)
+		require.NoError(t, err)
+		require.Len(t, pending, 1)
+		require.NoError(t, store.MoveCandidates(ctx, tx, partition, approve(t, candidate)))
 
 		pending, err = store.ListPending(ctx, tx, partition)
 		require.NoError(t, err)
@@ -61,12 +62,10 @@ func TestStoreMoveCandidatesAppliedConflict(t *testing.T) {
 
 		partition := testPartition(t)
 		first := testCandidate("candidate-a", "record-a")
-		first.Action = commandmodel.ApplyResolution
-		require.NoError(t, store.MoveCandidates(ctx, tx, partition, []commandmodel.Candidate{first}, nil))
+		require.NoError(t, store.MoveCandidates(ctx, tx, partition, approve(t, first)))
 
 		second := testCandidate("candidate-b", "record-b")
-		second.Action = commandmodel.ApplyResolution
-		err := store.MoveCandidates(ctx, tx, partition, []commandmodel.Candidate{second}, nil)
+		err := store.MoveCandidates(ctx, tx, partition, approve(t, second))
 		require.True(t, errors.Is(err, errs.ErrConflict))
 	})
 }
@@ -134,6 +133,14 @@ func testPartition(t *testing.T) core.Partition {
 	partition, err := core.ParsePartition("2026-03-08")
 	require.NoError(t, err)
 	return partition
+}
+
+func approve(t *testing.T, c commandmodel.Candidate) commandmodel.ResolvedBatch {
+	t.Helper()
+	req := commandmodel.ResolveRequest{ResolvedBy: "tester", Resolutions: []commandmodel.ResolveItem{{CandidateID: c.ID, Action: commandmodel.ApplyResolution}}}
+	batch, err := req.Resolve([]commandmodel.Candidate{c}, time.Now().UTC())
+	require.NoError(t, err)
+	return batch
 }
 
 func testCandidate(id, recordID string) commandmodel.Candidate {

@@ -30,7 +30,7 @@ type CandidateStorage interface {
 	// DeleteApplied removes candidates from applied/ after successful compaction.
 	DeleteApplied(ctx context.Context, tx storefs.WriteTx, partition core.Partition, candidateIDs []string) error
 	// AuditAppend records a completed compaction event for the audit trail.
-	AuditAppend(ctx context.Context, tx storefs.Tx, event CandidateAuditEvent) error
+	AuditAppend(ctx context.Context, tx storefs.Tx, event model.CandidateAuditEvent) error
 }
 
 // IndexRebuilder updates the file-level index after a partition rewrite.

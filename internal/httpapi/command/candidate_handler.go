@@ -74,7 +74,7 @@ func (h *CandidateHandler) SubmitCandidate(
 	ctx context.Context,
 	input *SubmitCandidateInput,
 ) (*SubmitCandidateOutput, error) {
-	c, err := h.svc.Submit(ctx, domainCandidate.SubmitRequest{
+	c, err := h.svc.Submit(ctx, commandmodel.SubmitRequest{
 		RecordID:          input.Body.RecordID,
 		OriginalTimestamp: input.Body.OriginalTimestamp,
 		Type:              input.Body.Type,
@@ -97,8 +97,8 @@ type ResolveCandidatesInput struct {
 	ClientID   string `header:"X-Client-Id" doc:"Client identifier for audit"`
 	ResolvedBy string `header:"X-Resolved-By" required:"true" doc:"Resolver identifier"`
 	Body       struct {
-		Partition   string                        `json:"partition" required:"true"`
-		Resolutions []domainCandidate.ResolveItem `json:"resolutions" required:"true"`
+		Partition   string                     `json:"partition" required:"true"`
+		Resolutions []commandmodel.ResolveItem `json:"resolutions" required:"true"`
 	}
 }
 
@@ -214,7 +214,7 @@ func (h *CandidateHandler) ResolveCandidates(
 		return nil, huma.Error422UnprocessableEntity(err.Error())
 	}
 
-	candidates, err := h.svc.Resolve(ctx, partition, domainCandidate.ResolveRequest{
+	candidates, err := h.svc.Resolve(ctx, partition, commandmodel.ResolveRequest{
 		Resolutions: input.Body.Resolutions,
 		ResolvedBy:  input.ResolvedBy,
 		ClientID:    input.ClientID,

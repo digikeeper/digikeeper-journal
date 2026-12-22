@@ -1,9 +1,6 @@
-package compaction
+package model_test
 
 import (
-	"bytes"
-	"io"
-	"log/slog"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -13,7 +10,7 @@ import (
 	"github.com/digikeeper/digikeeper-journal/internal/domain/core"
 )
 
-func TestApplySubstitutions_ReplacesAndAppendsMissingCandidates(t *testing.T) {
+func TestCompact_ReplacesAndAppendsMissingCandidates(t *testing.T) {
 	t.Parallel()
 
 	records := []core.Record{
@@ -31,16 +28,18 @@ func TestApplySubstitutions_ReplacesAndAppendsMissingCandidates(t *testing.T) {
 		},
 	}
 
-	rewritten, count := newTestService().applySubstitutions(records, applied)
+	plan, err := model.Compact(records, applied)
+	require.NoError(t, err)
+	rewritten, count := plan.Records, plan.Applied
 
 	require.Len(t, rewritten, 3)
 	assert.Equal(t, 2, count)
 	assert.Equal(t, core.Record{ID: "record-a", Type: "note", Meta: core.RecordMeta{Revision: 1}}, rewritten[0])
-	assert.Equal(t, core.Record{ID: "record-b", Type: "updated", Meta: core.RecordMeta{Revision: 2}}, rewritten[1])
+	assert.Equal(t, core.Record{ID: "record-b", Type: "updated", Meta: core.RecordMeta{Revision: 2}, Data: map[string]any{}, Facets: map[string][]string{}}, rewritten[1])
 	assert.Equal(t, core.Record{ID: "record-c", Type: "added", Meta: core.RecordMeta{Revision: 2}}, rewritten[2])
 }
 
-func TestApplySubstitutions_ReapplyIsIdempotent(t *testing.T) {
+func TestCompact_ReapplyIsIdempotent(t *testing.T) {
 	t.Parallel()
 
 	records := []core.Record{
@@ -59,16 +58,11 @@ func TestApplySubstitutions_ReapplyIsIdempotent(t *testing.T) {
 		},
 	}
 
-	var logs bytes.Buffer
-	service := &Service{logger: slog.New(slog.NewJSONHandler(&logs, nil))}
-	rewritten, count := service.applySubstitutions(records, applied)
-
-	require.Len(t, rewritten, 3)
-	assert.Zero(t, count)
-	assert.Equal(t, records, rewritten)
-	assert.Contains(t, logs.String(), `"msg":"skipping candidate with mismatched record revision"`)
-}
-
-func newTestService() *Service {
-	return &Service{logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	plan, err := model.Compact(records, applied)
+	require.NoError(t, err)
+	assert.Zero(t, plan.Applied)
+	assert.Equal(t, records, plan.Records)
+	require.Len(t, plan.Skipped, 2)
+	assert.Equal(t, 1, plan.Skipped[0].Expected)
+	assert.Equal(t, 2, plan.Skipped[0].Current)
 }

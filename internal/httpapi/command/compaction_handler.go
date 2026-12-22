@@ -58,7 +58,7 @@ func (h *CompactionHandler) CompactPartition(
 		return nil, huma.Error422UnprocessableEntity(err.Error())
 	}
 
-	if err := h.svc.Compact(ctx, domainCompaction.CompactRequest{Partition: partition}); err != nil {
+	if err := h.svc.Compact(ctx, partition); err != nil {
 		return nil, httpapi.DomainError(ctx, err)
 	}
 

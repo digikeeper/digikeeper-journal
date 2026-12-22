@@ -4,6 +4,8 @@
 
 Tech stack: HTTP service + JSONL storage + SQLite index.
 
+Start with the [journal invariants](docs/CANDIDATE_COMPACTION.md#journal-invariants) to see which edits are legal and why retries are safe.
+
 ## API
 [https://huma.rocks/features/openapi-generation/](https://huma.rocks/features/openapi-generation/)
 

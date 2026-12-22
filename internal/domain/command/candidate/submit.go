@@ -14,7 +14,7 @@ import (
 )
 
 // Submit creates a schema-validated candidate replacement for an existing journal record.
-func (s *Service) Submit(ctx context.Context, req SubmitRequest, requestID string) (model.Candidate, error) {
+func (s *Service) Submit(ctx context.Context, req model.SubmitRequest, requestID string) (model.Candidate, error) {
 	candidateID := uuid.NewV7().String()
 	partition := core.PartitionFromTime(req.OriginalTimestamp)
 	var c model.Candidate
@@ -23,32 +23,17 @@ func (s *Service) Submit(ctx context.Context, req SubmitRequest, requestID strin
 		if err != nil {
 			return fmt.Errorf("candidate: lookup original %s: %w", req.RecordID, err)
 		}
-		typeName := req.Type
-		if typeName == "" {
-			typeName = original.Type
-		}
-		version := original.Meta.SchemaVersion
-		if req.SchemaVersion != nil {
-			version = *req.SchemaVersion
-		} else if typeName != original.Type {
-			version, err = s.schemas.LatestVersion(typeName)
+		var latest int
+		if req.NeedsLatest(original) {
+			latest, err = s.schemas.LatestVersion(req.Type)
 			if err != nil {
 				return fmt.Errorf("candidate schema: %w: %w", err, errs.ErrInvalidInput)
 			}
 		}
-		replacement := original
-		replacement.Type, replacement.Meta.SchemaVersion = typeName, version
-		replacement.Facets, replacement.Data = req.Facets, req.Data
-		if replacement.Facets == nil {
-			replacement.Facets = map[string][]string{}
-		}
-		if replacement.Data == nil {
-			replacement.Data = map[string]any{}
-		}
-		if err := s.schemas.Validate(typeName, version, replacement); err != nil {
+		c = req.Propose(original, candidateID, time.Now().UTC(), latest)
+		if err := s.schemas.Validate(c.Record.Type, c.Record.Meta.SchemaVersion, c.Record); err != nil {
 			return fmt.Errorf("candidate schema validation: %w: %w", err, errs.ErrInvalidInput)
 		}
-		c = model.Candidate{ID: candidateID, RecordID: req.RecordID, Record: replacement, OriginalTimestamp: req.OriginalTimestamp, CreatedAt: time.Now().UTC()}
 		if err := s.storage.AppendCandidate(ctx, tx, c); err != nil {
 			return fmt.Errorf("candidate: append: %w", err)
 		}

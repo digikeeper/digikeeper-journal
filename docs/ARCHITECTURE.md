@@ -49,13 +49,19 @@ Keeping the guard in `ctx` would have stores assert it. That is the case the `co
 
 Optimistic control needs the storage layer to offer a conditional write — S3's `If-Match`, GCS's `ifGenerationMatch`. A local filesystem has no mediator and POSIX has no conditional rename, so there is no way to say "swap this partition only if nobody appended since I read it". The only atomic CAS a filesystem offers is create-exclusive. Checked solutions: Delta Lake, Iceberg, S3.
 
-The record layer *is* optimistic, and stays so: `applyCandidate` compare-and-swaps on `Meta.Revision`, which makes compaction idempotent.
+The record layer uses optimistic concurrency. [Compact](../internal/domain/command/model/compact.go) compares the copied revision with the current one before accepting an edit. See the [journal invariants](CANDIDATE_COMPACTION.md#journal-invariants).
 
 
 ## CQS
 The service logic is divided into commands and queries.
 - **Command** (`internal/domain/command`): state-changing operations, such as JSONL append + SQLite index update.
 - **Query** (`internal/domain/query`): retrieval operations that may reorganize data for response, such as SQLite selecting matching JSONL files → JSONL scan + record-level filtering.
+
+The [command model](../internal/domain/command/model) owns the write rules. Read the [lifecycle test](../internal/domain/command/model/lifecycle_test.go) to follow a record from creation through a replayed approval without HTTP, files or a registry.
+
+- Services obtain IDs, clock readings and schema versions, validate payloads and coordinate transactions.
+- The model builds records and proposals, resolves a complete batch, and plans the rewrite, cleanup and audit.
+- Storage accepts a single validated `ResolvedBatch`. Its zero value is rejected before pending data can be removed. The service must still resolve the actual pending snapshot under the same exclusive lock.
 
 Currently synchronous. The command storage boundary is compatible with future async indexing.
 
