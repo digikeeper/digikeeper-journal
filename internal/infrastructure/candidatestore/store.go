@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/digikeeper/digikeeper-journal/internal/domain/command/compaction"
 	cmdmodel "github.com/digikeeper/digikeeper-journal/internal/domain/command/model"
 	"github.com/digikeeper/digikeeper-journal/internal/domain/core"
 	"github.com/digikeeper/digikeeper-journal/internal/domain/errs"
@@ -88,8 +87,7 @@ func (s *Store) MoveCandidates(
 	ctx context.Context,
 	tx storefs.WriteTx,
 	partition core.Partition,
-	applied []cmdmodel.Candidate,
-	denied []cmdmodel.Candidate,
+	batch cmdmodel.ResolvedBatch,
 ) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -98,6 +96,10 @@ func (s *Store) MoveCandidates(
 		return fmt.Errorf("candidate store: move candidates: %w", err)
 	}
 
+	if batch.Empty() {
+		return errs.ErrIncompleteResolution
+	}
+	applied := batch.Applied()
 	appliedPath, err := s.dir.CandidatePath(core.CandidateApplied, partition)
 	if err != nil {
 		return err
@@ -116,7 +118,7 @@ func (s *Store) MoveCandidates(
 	if err != nil {
 		return fmt.Errorf("candidate store: read denied: %w", err)
 	}
-	denied = append(existingDenied, denied...)
+	denied := append(existingDenied, batch.Denied()...)
 
 	var tmps []string
 	cleanupTmps := true
@@ -220,7 +222,7 @@ func (s *Store) DeleteApplied(ctx context.Context, tx storefs.WriteTx, partition
 	return replaceCandidates(ctx, appliedPath, kept)
 }
 
-func (s *Store) AuditAppend(ctx context.Context, tx storefs.Tx, event compaction.CandidateAuditEvent) error {
+func (s *Store) AuditAppend(ctx context.Context, tx storefs.Tx, event cmdmodel.CandidateAuditEvent) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}

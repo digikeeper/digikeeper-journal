@@ -17,6 +17,15 @@ linters:
   settings:
     depguard:
       rules:
+        storage-boundary:
+          files:
+            - "**/internal/infrastructure/**/*.go"
+          list-mode: lax
+          allow:
+            - "github.com/digikeeper/digikeeper-journal/internal/domain/command/model$"
+          deny:
+            - pkg: "github.com/digikeeper/digikeeper-journal/internal/domain/command/"
+              desc: "Storage accepts command model values. Services own transactions."
         journal-model:
           files:
             - "**/internal/domain/core/*.go"

@@ -11,8 +11,10 @@ import (
 // Rewrite describes the next partition and the decisions behind its audit count.
 type Rewrite struct {
 	Records []core.Record
-	Applied int
-	Skipped []RevisionMismatch
+	// ConsumedIDs includes revision mismatches so retries drain stale approvals.
+	ConsumedIDs []string
+	Applied     int
+	Skipped     []RevisionMismatch
 }
 
 type RevisionMismatch struct {
@@ -42,6 +44,7 @@ func Compact(records []core.Record, applied []Candidate) (Rewrite, error) {
 			return Rewrite{}, fmt.Errorf("multiple applied candidates for record %s", c.RecordID)
 		}
 		seen[c.RecordID] = true
+		out.ConsumedIDs = append(out.ConsumedIDs, c.ID)
 
 		i, exists := positions[c.RecordID]
 		next := c.Record

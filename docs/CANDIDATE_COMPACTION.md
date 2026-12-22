@@ -64,10 +64,12 @@ Approving an edit queues it for compaction. Only a partition rewrite changes wha
 
 | Rule | Where to read it |
 | --- | --- |
-| New rows start at revision 1. An edit carries forward identity, source, request ID, creation time, timestamp and base revision. Only content, type and schema version can change. | [Record.WithContent](../internal/domain/core/record.go) |
+| Append starts a record at revision 1 with a distinct observation time and creation time. | [AppendRequest.NewRecord](../internal/domain/command/model/append.go) |
+| Edits preserve identity, source, request ID, both timestamps and base revision. A pinned schema wins. Otherwise only a type change requests the latest version. | [SubmitRequest.Propose](../internal/domain/command/model/submit.go) and [Record.WithContent](../internal/domain/core/record.go) |
 | Each pending candidate gets exactly one decision. A record can have many proposals and at most one approval. Response and destination order follow the pending file. | [ResolveRequest.Resolve](../internal/domain/command/model/resolve.go) |
 | Matching revisions advance once. A missing legacy revision counts as 1. Both stale and future revisions leave the row unchanged and contribute zero to the audit count. | [Compact](../internal/domain/command/model/compact.go) |
 | Existing rows keep their positions. Missing targets append in approval order. Replaying a batch produces the same rows and zero new applications. | [FuzzCompact](../internal/domain/command/model/invariants_test.go) |
+| Cleanup consumes every processed approval ID, including revision mismatches. The audit counts only newly installed edits. | [Rewrite.Audit](../internal/domain/command/model/audit.go) and [the lifecycle test](../internal/domain/command/model/lifecycle_test.go) |
 
 For example, if two reviewers propose changes to revision 4, approving both in one batch fails. Approving one and denying the other produces revision 5 at compaction. If cleanup fails, the same approval still targets revision 4. The retry leaves revision 5 untouched.
 

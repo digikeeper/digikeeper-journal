@@ -11,7 +11,8 @@ const (
 )
 
 func (r CandidateResolution) IsValid() bool {
-	return r == ApplyResolution || r == DenyResolution
+	_, ok := r.EndState()
+	return ok
 }
 
 // EndState maps a valid command decision to the candidate's lifecycle state.

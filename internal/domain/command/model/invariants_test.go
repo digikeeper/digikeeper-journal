@@ -26,8 +26,9 @@ func TestResolutionIsAnOrderedPartition(t *testing.T) {
 	batch, err := req.Resolve(pending, at)
 	require.NoError(t, err)
 	require.Equal(t, original, pending)
-	require.Len(t, batch.All, 3)
-	for i, c := range batch.All {
+	all := batch.All()
+	require.Len(t, all, 3)
+	for i, c := range all {
 		require.Equal(t, pending[i].ID, c.ID)
 		require.Equal(t, req.Resolutions[2-i].Action, c.Action)
 		require.Equal(t, req.Resolutions[2-i].Reason, c.Reason)
@@ -35,8 +36,8 @@ func TestResolutionIsAnOrderedPartition(t *testing.T) {
 		require.Equal(t, "owner", c.ResolvedBy)
 		require.Equal(t, "bot", c.ClientID)
 	}
-	require.Equal(t, []model.Candidate{batch.All[0], batch.All[2]}, batch.Applied)
-	require.Equal(t, []model.Candidate{batch.All[1]}, batch.Denied)
+	require.Equal(t, []model.Candidate{all[0], all[2]}, batch.Applied())
+	require.Equal(t, []model.Candidate{all[1]}, batch.Denied())
 }
 
 func TestInvalidDecisionsNeverProduceAPartialBatch(t *testing.T) {

@@ -15,7 +15,7 @@ import (
 func (s *Service) Resolve(
 	ctx context.Context,
 	partition core.Partition,
-	req ResolveRequest,
+	req model.ResolveRequest,
 ) ([]model.Candidate, error) {
 	var batch model.ResolvedBatch
 	err := s.storage.WithExclusive(ctx, func(tx storefs.WriteTx) error {
@@ -27,7 +27,7 @@ func (s *Service) Resolve(
 		if err != nil {
 			return fmt.Errorf("candidate: resolve partition %s: %w", partition, err)
 		}
-		if err := s.storage.MoveCandidates(ctx, tx, partition, batch.Applied, batch.Denied); err != nil {
+		if err := s.storage.MoveCandidates(ctx, tx, partition, batch); err != nil {
 			return fmt.Errorf("candidate: move candidates: %w", err)
 		}
 		return nil
@@ -36,12 +36,13 @@ func (s *Service) Resolve(
 		return nil, err
 	}
 
+	applied, denied := batch.Counts()
 	s.logger.InfoContext(ctx, "candidates resolved",
 		slog.String("partition", partition.String()),
 		slog.String("resolved_by", req.ResolvedBy),
-		slog.Int("applied", len(batch.Applied)),
-		slog.Int("denied", len(batch.Denied)),
+		slog.Int("applied", applied),
+		slog.Int("denied", denied),
 	)
 
-	return batch.All, nil
+	return batch.All(), nil
 }

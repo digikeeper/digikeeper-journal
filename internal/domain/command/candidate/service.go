@@ -14,7 +14,7 @@ type Storage interface {
 	WithExclusive(ctx context.Context, fn func(tx storefs.WriteTx) error) error
 	AppendCandidate(ctx context.Context, tx storefs.Tx, c model.Candidate) error
 	ListPending(ctx context.Context, tx storefs.Tx, partition core.Partition) ([]model.Candidate, error)
-	MoveCandidates(ctx context.Context, tx storefs.WriteTx, partition core.Partition, applied, denied []model.Candidate) error
+	MoveCandidates(ctx context.Context, tx storefs.WriteTx, partition core.Partition, batch model.ResolvedBatch) error
 }
 
 type JournalStorage interface {
