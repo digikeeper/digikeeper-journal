@@ -32,6 +32,7 @@ var (
 
 	ErrUnknownAction = wrap("unknown resolution action", ErrInvalidInput)
 
+	ErrDuplicateResolution  = wrap("each candidate must be resolved only once", ErrInvalidInput)
 	ErrIncompleteResolution = wrap("all pending candidates must be resolved at once", ErrCommonDomain)
 	ErrMultipleApply        = wrap("at most one candidate per record may be applied", ErrCommonDomain)
 )

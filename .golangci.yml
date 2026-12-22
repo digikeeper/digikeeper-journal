@@ -4,6 +4,7 @@ linters:
   default: standard
   enable:
     # correctness
+    - depguard
     - bodyclose      # HTTP response bodies must be closed
     - noctx          # HTTP requests should use context
     - sqlclosecheck  # sql.Rows / sql.Stmt must be closed
@@ -14,6 +15,21 @@ linters:
     - misspell       # typos in comments and strings
 
   settings:
+    depguard:
+      rules:
+        journal-model:
+          files:
+            - "**/internal/domain/core/*.go"
+            - "**/internal/domain/command/model/*.go"
+            - "!**/*_test.go"
+          list-mode: strict
+          allow:
+            - "fmt$"
+            - "math$"
+            - "slices$"
+            - "time$"
+            - "github.com/digikeeper/digikeeper-journal/internal/domain/core$"
+            - "github.com/digikeeper/digikeeper-journal/internal/domain/errs$"
     revive:
       rules:
         - name: exported

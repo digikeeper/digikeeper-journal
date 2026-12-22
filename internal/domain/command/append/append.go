@@ -19,17 +19,12 @@ func (s *Service) AppendRecord(ctx context.Context, req AppendRequest, requestID
 		return core.Record{}, fmt.Errorf("append schema: %w: %w", err, errs.ErrInvalidInput)
 	}
 	record := core.Record{
-		ID: uuid.NewV7().String(), Type: req.Type,
-		Meta:      core.RecordMeta{SchemaVersion: version, Revision: 1, Source: s.sourceRepo.ResolveID(req.ClientID)},
-		RequestID: requestID, CreatedAt: time.Now().UTC(), Timestamp: req.Timestamp,
-		Facets: req.Facets, Data: req.Data,
-	}
-	if record.Facets == nil {
-		record.Facets = map[string][]string{}
-	}
-	if record.Data == nil {
-		record.Data = map[string]any{}
-	}
+		ID:        uuid.NewV7().String(),
+		RequestID: requestID,
+		CreatedAt: time.Now().UTC(),
+		Timestamp: req.Timestamp,
+		Meta:      core.RecordMeta{Revision: core.InitialRevision, Source: s.sourceRepo.ResolveID(req.ClientID)},
+	}.WithContent(req.Type, version, req.Facets, req.Data)
 	if err := s.schemas.Validate(record.Type, version, record); err != nil {
 		return core.Record{}, fmt.Errorf("append schema validation: %w: %w", err, errs.ErrInvalidInput)
 	}

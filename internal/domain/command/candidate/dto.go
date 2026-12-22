@@ -16,14 +16,5 @@ type SubmitRequest struct {
 	ClientID          string              `json:"-"`
 }
 
-type ResolveRequest struct {
-	Resolutions []ResolveItem `json:"resolutions"`
-	ResolvedBy  string        `json:"-"`
-	ClientID    string        `json:"-"`
-}
-
-type ResolveItem struct {
-	CandidateID string                    `json:"candidate_id"`
-	Action      model.CandidateResolution `json:"action"`
-	Reason      string                    `json:"reason,omitempty"`
-}
+type ResolveRequest = model.ResolveRequest
+type ResolveItem = model.ResolveItem

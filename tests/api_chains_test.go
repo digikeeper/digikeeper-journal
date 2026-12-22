@@ -139,3 +139,19 @@ func TestResolveCandidatesRejectsMultipleApplyForRecord(t *testing.T) {
 	defer closeResponseBody(t, resp)
 	assert.Equal(t, http.StatusUnprocessableEntity, resp.StatusCode)
 }
+
+func TestConflictingDecisionsLeaveCandidatePending(t *testing.T) {
+	srv := setupTestServer(t)
+	id := submitTestCandidate(t, srv, appendTestRecord(t, srv), "edit", []string{"a"})
+	resolve := func(items string) int {
+		t.Helper()
+		body := `{"partition":"2026-03-08","resolutions":[` + items + `]}`
+		resp := postJSONWithHeaders(t, srv.URL+"/v1/candidates/resolve", body, map[string]string{"X-Resolved-By": "tester"})
+		defer closeResponseBody(t, resp)
+		return resp.StatusCode
+	}
+	apply := `{"candidate_id":"` + id + `","action":"apply"}`
+	deny := `{"candidate_id":"` + id + `","action":"deny"}`
+	require.Equal(t, http.StatusUnprocessableEntity, resolve(apply+","+deny))
+	require.Equal(t, http.StatusOK, resolve(apply))
+}

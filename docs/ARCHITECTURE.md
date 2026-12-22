@@ -49,7 +49,7 @@ Keeping the guard in `ctx` would have stores assert it. That is the case the `co
 
 Optimistic control needs the storage layer to offer a conditional write — S3's `If-Match`, GCS's `ifGenerationMatch`. A local filesystem has no mediator and POSIX has no conditional rename, so there is no way to say "swap this partition only if nobody appended since I read it". The only atomic CAS a filesystem offers is create-exclusive. Checked solutions: Delta Lake, Iceberg, S3.
 
-The record layer *is* optimistic, and stays so: `applyCandidate` compare-and-swaps on `Meta.Revision`, which makes compaction idempotent.
+The record layer uses optimistic concurrency. [Compact](../internal/domain/command/model/compact.go) compares the copied revision with the current one before accepting an edit. See the [journal invariants](CANDIDATE_COMPACTION.md#journal-invariants).
 
 
 ## CQS
