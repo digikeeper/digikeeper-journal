@@ -13,6 +13,7 @@ import (
 	"github.com/digikeeper/digikeeper-journal/internal/infrastructure/storefs"
 )
 
+// Enforces: REC-001, SCH-002, STO-002
 func (s *Service) AppendRecord(ctx context.Context, req AppendRequest, requestID string) (core.Record, error) {
 	version, err := s.schemas.LatestVersion(req.Type)
 	if err != nil {

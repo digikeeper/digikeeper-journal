@@ -4,6 +4,8 @@
 
 Tech stack: HTTP service + JSONL storage + SQLite index.
 
+See [SPEC.md](SPEC.md) for the journal invariants and how to trace them to code and tests.
+
 ## API
 [https://huma.rocks/features/openapi-generation/](https://huma.rocks/features/openapi-generation/)
 

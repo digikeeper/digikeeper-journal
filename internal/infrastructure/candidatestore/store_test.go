@@ -15,6 +15,7 @@ import (
 	"github.com/digikeeper/digikeeper-journal/internal/infrastructure/storefs"
 )
 
+// Verifies: REV-004
 func TestStoreCandidateLifecycle(t *testing.T) {
 	t.Parallel()
 
@@ -52,6 +53,7 @@ func TestStoreCandidateLifecycle(t *testing.T) {
 	})
 }
 
+// Verifies: REV-004
 func TestStoreMoveCandidatesAppliedConflict(t *testing.T) {
 	t.Parallel()
 

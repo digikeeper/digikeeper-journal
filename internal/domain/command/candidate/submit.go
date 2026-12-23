@@ -14,6 +14,7 @@ import (
 )
 
 // Submit creates a schema-validated candidate replacement for an existing journal record.
+// Enforces: REC-002, SCH-002, REV-001
 func (s *Service) Submit(ctx context.Context, req SubmitRequest, requestID string) (model.Candidate, error) {
 	candidateID := uuid.NewV7().String()
 	partition := core.PartitionFromTime(req.OriginalTimestamp)

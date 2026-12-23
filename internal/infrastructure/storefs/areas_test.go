@@ -15,6 +15,7 @@ import (
 // of states and the directories storage keeps them in. Adding a state to
 // core.CandidateStates without giving it a directory fails here, rather than
 // silently writing those candidates nowhere.
+// Verifies: STO-003, REV-004
 func TestCandidateDirs_CoverEveryDomainState(t *testing.T) {
 	dir := open(t)
 	partition := core.PartitionFromTime(someTime(t))

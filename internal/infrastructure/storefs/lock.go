@@ -75,6 +75,7 @@ func (d *Dir) WithShared(ctx context.Context, fn func(tx Tx) error) error {
 
 // WithExclusive runs fn under an exclusive lock for rewrites, backups, and restores.
 // Keep the whole use case in fn; nested lock acquisition waits for the outer call.
+// Enforces: LCK-002
 func (d *Dir) WithExclusive(ctx context.Context, fn func(tx WriteTx) error) error {
 	return d.transact(ctx, Exclusive, func(st *txState) error { return fn(writeTx{st}) })
 }
@@ -82,6 +83,7 @@ func (d *Dir) WithExclusive(ctx context.Context, fn func(tx WriteTx) error) erro
 // Check reports whether tx is a live transaction on this directory. Stores call
 // it before touching a file: the type says a lock is held, and this says it is
 // this directory's lock and that it is still held.
+// Enforces: LCK-002
 func (d *Dir) Check(tx Tx) error {
 	st := tx.state()
 	switch {
@@ -93,6 +95,7 @@ func (d *Dir) Check(tx Tx) error {
 	return nil
 }
 
+// Enforces: LCK-001, LCK-002
 func (d *Dir) transact(ctx context.Context, mode Mode, fn func(*txState) error) error {
 	guard, err := d.acquire(ctx, mode)
 	if err != nil {

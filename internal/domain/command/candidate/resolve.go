@@ -14,8 +14,7 @@ import (
 
 // Resolve validates caller resolutions, enforces the all-at-once invariant,
 // and persists the decision by moving candidates from pending to applied/denied.
-//
-// The move is atomic
+// Enforces: REV-002, REV-004, LCK-001
 func (s *Service) Resolve(
 	ctx context.Context,
 	partition core.Partition,
@@ -97,9 +96,13 @@ func (s *Service) Resolve(
 	return pending, nil
 }
 
+// Enforces: REV-002, REV-003
 func validateAllAtOnce(pending []model.Candidate, resolutions []ResolveItem) error {
 	resolutionsByID := make(map[string]ResolveItem, len(resolutions))
 	for _, item := range resolutions {
+		if _, duplicate := resolutionsByID[item.CandidateID]; duplicate {
+			return fmt.Errorf("candidate %s has multiple decisions: %w", item.CandidateID, errs.ErrInvalidInput)
+		}
 		resolutionsByID[item.CandidateID] = item
 	}
 

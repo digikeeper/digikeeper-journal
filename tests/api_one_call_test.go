@@ -11,6 +11,7 @@ import (
 	"github.com/digikeeper/digikeeper-journal/internal/jsonx"
 )
 
+// Verifies: REC-001, SCH-002, STO-002
 func TestPostRecord(t *testing.T) {
 	srv := setupTestServer(t)
 
@@ -38,6 +39,7 @@ func TestPostRecord(t *testing.T) {
 	assert.NotEmpty(t, got.Data.Attributes.CreatedAt)
 }
 
+// Verifies: SCH-002
 func TestAppendRejectsDataThatViolatesLoadedSchema(t *testing.T) {
 	srv := setupTestServer(t)
 
@@ -65,6 +67,7 @@ func TestListPendingCandidatesValidationErrors(t *testing.T) {
 	assert.Equal(t, http.StatusUnprocessableEntity, resp.StatusCode)
 }
 
+// Verifies: REV-001
 func TestSubmitCandidateForMissingRecord(t *testing.T) {
 	srv := setupTestServer(t)
 
@@ -74,6 +77,7 @@ func TestSubmitCandidateForMissingRecord(t *testing.T) {
 	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
 }
 
+// Verifies: REC-001
 func TestAppendWithClientID(t *testing.T) {
 	srv := setupTestServer(t)
 
@@ -109,6 +113,7 @@ func TestAppendWithClientID(t *testing.T) {
 	}
 }
 
+// Verifies: REC-001
 func TestAppendPassesRequestID(t *testing.T) {
 	srv := setupTestServer(t)
 

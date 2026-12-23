@@ -27,6 +27,7 @@ const (
 	CandidateAuditKind = "candidateaudit"
 )
 
+// Enforces: STO-003, REV-004
 func CandidateDir(state core.CandidateState) (string, bool) {
 	switch state {
 	case core.CandidatePending, core.CandidateApplied, core.CandidateDenied:

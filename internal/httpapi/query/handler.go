@@ -32,6 +32,7 @@ type QueryInput struct {
 	Facets map[string][]string `json:"-"`
 }
 
+// Enforces: QRY-003
 func (i *QueryInput) Resolve(ctx huma.Context) []error {
 	var errs []error
 	if !i.From.IsZero() && !i.To.IsZero() && i.From.After(i.To) {

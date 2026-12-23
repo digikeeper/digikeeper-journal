@@ -65,6 +65,7 @@ type Row struct {
 	Timestamp time.Time
 }
 
+// Enforces: IDX-001
 func (s *Store) Insert(ctx context.Context, row Row) error {
 	start := time.Now()
 	defer func() { appmetric.RecordIndexLatency(time.Since(start)) }()
@@ -175,6 +176,8 @@ func (s *Store) Search(ctx context.Context, p SearchParams) ([]Result, error) {
 	}
 	return results, rows.Err()
 }
+
+// Enforces: IDX-001
 func (s *Store) RebuildPartition(ctx context.Context, partition core.Partition, records []core.Record) error {
 	start := time.Now()
 	defer func() { appmetric.RecordIndexLatency(time.Since(start)) }()

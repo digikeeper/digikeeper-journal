@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// Verifies: QRY-003
 func TestQueryInputResolve(t *testing.T) {
 	t.Parallel()
 

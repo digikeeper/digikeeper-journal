@@ -24,6 +24,7 @@ func open(t *testing.T) *storefs.Dir {
 // TestResolve_RefusesEscapingNames guards the restore path: relative names
 // there come from the remote's manifest, so an escaping name must be refused
 // rather than joined and written to.
+// Verifies: STO-003
 func TestResolve_RefusesEscapingNames(t *testing.T) {
 	dir := open(t)
 

@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// Verifies: STO-001
 func TestAcquire(t *testing.T) {
 	t.Parallel()
 

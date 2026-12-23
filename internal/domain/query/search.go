@@ -11,6 +11,7 @@ import (
 	"github.com/digikeeper/digikeeper-journal/internal/domain/query/model"
 )
 
+// Assumes: IDX-001
 func (s *Service) SearchRecords(ctx context.Context, p model.SearchParams) ([]core.Record, error) {
 	keys, err := s.metaStorage.Search(ctx, p)
 	if err != nil {
@@ -25,6 +26,7 @@ func (s *Service) SearchRecords(ctx context.Context, p model.SearchParams) ([]co
 	return results, nil
 }
 
+// Enforces: QRY-001, QRY-002
 func filterRecords(records []core.Record, p model.SearchParams) []core.Record {
 	limit := p.Limit
 	if limit <= 0 {

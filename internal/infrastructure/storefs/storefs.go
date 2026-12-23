@@ -123,6 +123,7 @@ func (d *Dir) AuditPath(p core.Partition) string {
 }
 
 // Resolve turns a directory-relative key into an absolute path.
+// Enforces: STO-003
 func (d *Dir) Resolve(rel string) (string, error) {
 	// rel may come from a remote manifest, so reject names that could escape the tree.
 	if !fs.ValidPath(rel) {

@@ -84,6 +84,7 @@ func (s *Store) ListApplied(ctx context.Context, tx storefs.Tx, partition core.P
 	return readCandidates(ctx, path)
 }
 
+// Enforces: REV-004
 func (s *Store) MoveCandidates(
 	ctx context.Context,
 	tx storefs.WriteTx,
@@ -178,6 +179,7 @@ func (s *Store) MoveCandidates(
 	return nil
 }
 
+// Assumes: CMP-003
 func (s *Store) DeleteApplied(ctx context.Context, tx storefs.WriteTx, partition core.Partition, candidateIDs []string) error {
 	if len(candidateIDs) == 0 {
 		return nil
