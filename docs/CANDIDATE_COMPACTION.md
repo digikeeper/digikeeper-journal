@@ -58,7 +58,7 @@ Notes:
 
 ## Guarantees and recovery
 
-See [SPEC.md](../SPEC.md) for the review, compaction and locking rules. If cleanup
+See [review](../internal/domain/command/candidate/SPEC.md), [compaction](../internal/domain/command/compaction/SPEC.md) and [locking](../internal/domain/core/SPEC.md) for the rules. If cleanup
 fails after a successful rewrite, retry the same applied batch. The revision
 check prevents a second application. Index rebuilding and audit are best effort.
 

@@ -13,29 +13,20 @@ import (
 
 // TestSpecLinks checks references on Go declarations. Behavioral tests own the assertions.
 func TestSpecLinks(t *testing.T) {
-	spec, err := os.ReadFile("SPEC.md")
+	index, err := os.ReadFile("SPEC.md")
 	if err != nil {
 		t.Fatal(err)
 	}
 	rules := map[string]*coverage{}
-	rule := regexp.MustCompile(`^- \*\*([A-Z]{3}-[0-9]{3})\*\* \S`)
-	for i, line := range strings.Split(string(spec), "\n") {
-		if !strings.HasPrefix(line, "- ") {
-			continue
-		}
-		match := rule.FindStringSubmatch(line)
-		if match == nil {
-			t.Errorf("SPEC.md:%d: expected - **ABC-001** followed by a rule", i+1)
-			continue
-		}
-		id := match[1]
-		if rules[id] != nil {
-			t.Errorf("SPEC.md:%d: duplicate %s", i+1, id)
-		}
-		rules[id] = &coverage{}
+	linked := map[string]bool{}
+	links := regexp.MustCompile(`\]\((internal/domain/[^)]+/SPEC\.md)\)`)
+	for _, link := range links.FindAllStringSubmatch(string(index), -1) {
+		path := link[1]
+		linked[path] = true
+		readRules(t, path, rules)
 	}
 	if len(rules) == 0 {
-		t.Fatal("SPEC.md contains no rules")
+		t.Fatal("SPEC.md links to no domain rules")
 	}
 
 	err = fs.WalkDir(os.DirFS("."), ".", func(path string, d fs.DirEntry, err error) error {
@@ -48,6 +39,9 @@ func TestSpecLinks(t *testing.T) {
 			}
 			return nil
 		}
+		if d.Name() == "SPEC.md" && strings.HasPrefix(path, "internal/domain/") && !linked[path] {
+			t.Errorf("%s: missing link from root SPEC.md", path)
+		}
 		if !strings.HasSuffix(path, ".go") {
 			return nil
 		}
@@ -59,15 +53,47 @@ func TestSpecLinks(t *testing.T) {
 	}
 	for id, c := range rules {
 		if !c.enforced {
-			t.Errorf("%s: missing Enforces reference", id)
+			t.Errorf("%s: %s missing Enforces reference", c.source, id)
 		}
 		if !c.verified {
-			t.Errorf("%s: missing Verifies reference", id)
+			t.Errorf("%s: %s missing Verifies reference", c.source, id)
 		}
 	}
 }
 
-type coverage struct{ enforced, verified bool }
+type coverage struct {
+	source             string
+	enforced, verified bool
+}
+
+var rule = regexp.MustCompile(`^- \*\*([A-Z]{3}-[0-9]{3})\*\* \S`)
+
+func readRules(t *testing.T, path string, rules map[string]*coverage) {
+	spec, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := len(rules)
+	for i, line := range strings.Split(string(spec), "\n") {
+		if !strings.HasPrefix(line, "- ") {
+			continue
+		}
+		match := rule.FindStringSubmatch(line)
+		if match == nil {
+			t.Errorf("%s:%d: expected - **ABC-001** followed by a rule", path, i+1)
+			continue
+		}
+		id := match[1]
+		if prev := rules[id]; prev != nil {
+			t.Errorf("%s:%d: duplicate %s already defined in %s", path, i+1, id, prev.source)
+			continue
+		}
+		rules[id] = &coverage{source: path}
+	}
+	if len(rules) == before {
+		t.Errorf("%s: no unique rules", path)
+	}
+}
 
 var testName = regexp.MustCompile(`^(Test|Fuzz)[A-Z_]`)
 
