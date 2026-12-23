@@ -71,7 +71,7 @@ func (s *Service) Compact(ctx context.Context, req CompactRequest) error {
 		}
 
 		// Candidate audit (best-effort).
-		event := CandidateAuditEvent{
+		event := model.CandidateAuditEvent{
 			Partition:    req.Partition,
 			AppliedCount: appliedCount,
 			CompletedAt:  time.Now().UTC(),

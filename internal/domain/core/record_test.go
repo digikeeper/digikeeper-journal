@@ -15,11 +15,11 @@ func TestRecordMeta_UsesCanonicalFieldNames(t *testing.T) {
 	data, err := json.Marshal(meta)
 	require.NoError(t, err)
 
-	var stored map[string]any
+	var stored map[string]int
 	require.NoError(t, json.Unmarshal(data, &stored))
-	assert.Equal(t, float64(1), stored["schm_ver"])
-	assert.Equal(t, float64(2), stored["rev"])
-	assert.Equal(t, float64(3), stored["src"])
+	assert.Equal(t, 1, stored["schm_ver"])
+	assert.Equal(t, 2, stored["rev"])
+	assert.Equal(t, 3, stored["src"])
 	assert.NotContains(t, stored, "v")
 	assert.NotContains(t, stored, "schema_version")
 	assert.NotContains(t, stored, "s")

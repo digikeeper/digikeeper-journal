@@ -43,4 +43,6 @@ Reopen covers a normal close. Append does not sync each write. Power loss, crash
 
 Keep IDs stable. Search an ID with `git grep CMP-003` to find its definition and evidence. Put `// Enforces: CMP-003` on an implementing function and `// Verifies: CMP-003` on a test or fuzz target. Use `// Assumes: CMP-003` for a caller relying on it. Separate multiple IDs with commas.
 
-Run `go test .` for traceability and `just unit` for behavior. CI runs both through the existing Go test suite. References establish coverage links, not proof.
+Run `just lint` for traceability and import boundaries, then `just unit` for behavior. CI runs both. References establish coverage links, not proof.
+
+The [linter configuration](.golangci.yml) restricts model imports, keeps HTTP and concrete stores out of domain services except for the storefs transaction package, and lets storage import command and query models without depending on services. A lint suppression must name its check and explain why.

@@ -1,7 +1,6 @@
 package schemaregistry
 
 import (
-	"errors"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -32,7 +31,7 @@ func TestLoadCompilesDraft2020SchemaAndValidatesRecord(t *testing.T) {
 		"occurred": "not-a-timestamp",
 	}))
 	require.Error(t, err)
-	require.True(t, errors.Is(err, ErrInvalidRecord))
+	require.ErrorIs(t, err, ErrInvalidRecord)
 }
 
 // Validate must see the bytes storage writes: jsonx encodes a nil facet slice

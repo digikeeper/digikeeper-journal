@@ -18,7 +18,8 @@ Copy `.env.example` → `.env`.
 ```bash
 just build   # → ./bin/server
 just run     # go run; loads local .env
-just lint    # golangci-lint
+just lint    # spec links, golangci-lint and go fix -diff
+just unit    # spec links and behavioral tests
 just fmt     # golangci-lint --fix
 ```
 

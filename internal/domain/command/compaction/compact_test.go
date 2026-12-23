@@ -2,7 +2,6 @@ package compaction
 
 import (
 	"bytes"
-	"io"
 	"log/slog"
 	"testing"
 
@@ -72,7 +71,7 @@ func TestApplySubstitutions_ReapplyIsIdempotent(t *testing.T) {
 }
 
 func newTestService() *Service {
-	return &Service{logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	return &Service{logger: slog.New(slog.DiscardHandler)}
 }
 
 // Verifies: CMP-001, CMP-002, CMP-003

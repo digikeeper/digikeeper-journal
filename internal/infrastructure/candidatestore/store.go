@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/digikeeper/digikeeper-journal/internal/domain/command/compaction"
 	cmdmodel "github.com/digikeeper/digikeeper-journal/internal/domain/command/model"
 	"github.com/digikeeper/digikeeper-journal/internal/domain/core"
 	"github.com/digikeeper/digikeeper-journal/internal/domain/errs"
@@ -222,7 +221,7 @@ func (s *Store) DeleteApplied(ctx context.Context, tx storefs.WriteTx, partition
 	return replaceCandidates(ctx, appliedPath, kept)
 }
 
-func (s *Store) AuditAppend(ctx context.Context, tx storefs.Tx, event compaction.CandidateAuditEvent) error {
+func (s *Store) AuditAppend(ctx context.Context, tx storefs.Tx, event cmdmodel.CandidateAuditEvent) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}

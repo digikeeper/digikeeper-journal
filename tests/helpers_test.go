@@ -143,7 +143,7 @@ func openTestServer(t *testing.T, path string) (*httptest.Server, *storefs.Dir, 
 
 	qryStore := querystore.NewStore(dir, idx)
 
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 
 	srcRepo, err := sourcerepo.New()
 	require.NoError(t, err, "init sources")

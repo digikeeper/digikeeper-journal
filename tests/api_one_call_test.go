@@ -35,7 +35,7 @@ func TestPostRecord(t *testing.T) {
 	assert.Equal(t, "test", got.Data.Attributes.Data["note"])
 	assert.Equal(t, 1, got.Data.Attributes.Meta.SchemaVersion)
 	assert.Equal(t, 1, got.Data.Attributes.Meta.Revision)
-	assert.Equal(t, "", got.Data.Attributes.Meta.Source)
+	assert.Empty(t, got.Data.Attributes.Meta.Source)
 	assert.NotEmpty(t, got.Data.Attributes.CreatedAt)
 }
 

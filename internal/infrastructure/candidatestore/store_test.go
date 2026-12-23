@@ -2,7 +2,6 @@ package candidatestore
 
 import (
 	"context"
-	"errors"
 	"testing"
 	"time"
 
@@ -69,7 +68,7 @@ func TestStoreMoveCandidatesAppliedConflict(t *testing.T) {
 		second := testCandidate("candidate-b", "record-b")
 		second.Action = commandmodel.ApplyResolution
 		err := store.MoveCandidates(ctx, tx, partition, []commandmodel.Candidate{second}, nil)
-		require.True(t, errors.Is(err, errs.ErrConflict))
+		require.ErrorIs(t, err, errs.ErrConflict)
 	})
 }
 

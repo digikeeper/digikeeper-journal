@@ -59,7 +59,7 @@ func candidateDirs() []string {
 //	2026/2026-09-12_journal.jsonl
 func PartitionKey(kind string, p core.Partition) string {
 	year := strconv.Itoa(p.Year())
-	fileName := p.String() + "_" + string(kind) + JSONLExt
+	fileName := p.String() + "_" + kind + JSONLExt
 	return path.Join(year, fileName)
 }
 

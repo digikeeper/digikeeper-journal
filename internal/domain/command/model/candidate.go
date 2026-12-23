@@ -22,3 +22,10 @@ type Candidate struct {
 func (c *Candidate) IsResolved() bool {
 	return c.Action.IsValid()
 }
+
+// CandidateAuditEvent records a completed compaction for the audit trail.
+type CandidateAuditEvent struct {
+	Partition    core.Partition `json:"partition"`
+	AppliedCount int            `json:"applied_count"`
+	CompletedAt  time.Time      `json:"completed_at"`
+}
