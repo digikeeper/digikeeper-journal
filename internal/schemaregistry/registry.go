@@ -57,6 +57,7 @@ type Entry struct {
 }
 
 // Load reads schemas/{type}/v{version}/schema.json and instructions.md from fsys.
+// Enforces: SCH-001
 func Load(fsys fs.FS) (*Registry, error) {
 	metaSchema, err := loadMetaSchema()
 	if err != nil {
@@ -217,6 +218,7 @@ func (r *Registry) Entry(typeName string, version int) (Entry, error) {
 }
 
 // Validate checks a fully server-populated record against the selected stored schema.
+// Enforces: SCH-001, SCH-002
 func (r *Registry) Validate(typeName string, version int, record core.Record) error {
 	doc, ok := r.schemas[typeName][version]
 	if !ok {

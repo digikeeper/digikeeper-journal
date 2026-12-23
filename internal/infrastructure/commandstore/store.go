@@ -25,6 +25,7 @@ type CMDStore struct {
 
 // NewStore returns a journal store over an storefs; Fixes drift in journal tree
 // and takes server.lock for guarantee single process lifetime.
+// Enforces: STO-001
 func NewStore(dir *storefs.Dir, idx *index.Store) (*CMDStore, error) {
 	serverLock, err := flock.Acquire(dir.ServerLockPath())
 	if err != nil {
@@ -43,6 +44,7 @@ func NewStore(dir *storefs.Dir, idx *index.Store) (*CMDStore, error) {
 }
 
 // Append appends a record to the journal.
+// Enforces: STO-001, STO-002
 func (s *CMDStore) Append(ctx context.Context, tx storefs.Tx, record core.Record) error {
 	if err := s.dir.Check(tx); err != nil {
 		return fmt.Errorf("store: append: %w", err)

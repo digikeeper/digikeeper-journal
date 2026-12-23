@@ -3,7 +3,25 @@ version: "2"
 linters:
   default: standard
   enable:
+    - depguard
+    - nolintlint
     # correctness
+    - bidichk
+    - copyloopvar
+    - durationcheck
+    - exhaustive
+    - gocheckcompilerdirectives
+    - gocritic
+    - makezero
+    - nilerr
+    - nilnesserr
+    - rowserrcheck
+    - sloglint
+    - testifylint
+    - unconvert
+    - unparam
+    - usetesting
+    - wastedassign
     - bodyclose      # HTTP response bodies must be closed
     - noctx          # HTTP requests should use context
     - sqlclosecheck  # sql.Rows / sql.Stmt must be closed
@@ -14,6 +32,48 @@ linters:
     - misspell       # typos in comments and strings
 
   settings:
+    nolintlint:
+      require-specific: true
+      require-explanation: true
+    depguard:
+      rules:
+        models:
+          files:
+            - "**/internal/domain/core/**.go"
+            - "**/internal/domain/**/model/**.go"
+            - "!**/*_test.go"
+          list-mode: strict
+          allow:
+            - "fmt$"
+            - "slices$"
+            - "time$"
+            - "github.com/digikeeper/digikeeper-journal/internal/domain/core$"
+            - "github.com/digikeeper/digikeeper-journal/internal/domain/errs$"
+        domain:
+          files:
+            - "**/internal/domain/**.go"
+            - "!**/*_test.go"
+          list-mode: lax
+          allow:
+            - "github.com/digikeeper/digikeeper-journal/internal/infrastructure/storefs$"
+          deny:
+            - pkg: "github.com/digikeeper/digikeeper-journal/internal/infrastructure/"
+              desc: "Use a service interface. Only storefs transaction types cross this boundary."
+            - pkg: "github.com/digikeeper/digikeeper-journal/internal/httpapi"
+              desc: "Keep HTTP handling in the adapter."
+        storage:
+          files:
+            - "**/internal/infrastructure/**.go"
+            - "!**/*_test.go"
+          list-mode: lax
+          allow:
+            - "github.com/digikeeper/digikeeper-journal/internal/domain/command/model$"
+            - "github.com/digikeeper/digikeeper-journal/internal/domain/query/model$"
+          deny:
+            - pkg: "github.com/digikeeper/digikeeper-journal/internal/domain/command"
+              desc: "Import command models instead of services."
+            - pkg: "github.com/digikeeper/digikeeper-journal/internal/domain/query"
+              desc: "Import query models instead of services."
     revive:
       rules:
         - name: exported

@@ -15,6 +15,7 @@ import (
 // scheme rests on, and it is checked by the compiler rather than here: a
 // method needing storefs.WriteTx cannot be handed what WithShared yields. This
 // test only records that the two kinds differ at runtime too.
+// Verifies: LCK-002
 func TestWithUpdate_YieldsAWriteTxAndWithSharedDoesNot(t *testing.T) {
 	dir := open(t)
 
@@ -34,6 +35,7 @@ func TestWithUpdate_YieldsAWriteTxAndWithSharedDoesNot(t *testing.T) {
 // TestTx_IsRefusedAfterItsFunctionReturns covers a transaction captured out of
 // the closure and used later. The lock is gone by then, so the call would run
 // unprotected; Check is what stops it.
+// Verifies: LCK-002
 func TestTx_IsRefusedAfterItsFunctionReturns(t *testing.T) {
 	dir := open(t)
 
@@ -50,6 +52,7 @@ func TestTx_IsRefusedAfterItsFunctionReturns(t *testing.T) {
 // TestTx_IsRefusedByAnotherDirectory stops a transaction on one data directory
 // from vouching for a call against another. It is the one property the
 // transaction types cannot carry, so it is the one thing Check still tests.
+// Verifies: LCK-002
 func TestTx_IsRefusedByAnotherDirectory(t *testing.T) {
 	a, b := open(t), open(t)
 
@@ -62,6 +65,7 @@ func TestTx_IsRefusedByAnotherDirectory(t *testing.T) {
 
 // TestTransact_ReleasesOnEveryExit covers the reason the span is a closure
 // rather than a deferred unlock: an error, or a panic, still releases.
+// Verifies: LCK-002
 func TestTransact_ReleasesOnEveryExit(t *testing.T) {
 	dir := open(t)
 	sentinel := errors.New("boom")
@@ -79,6 +83,7 @@ func TestTransact_ReleasesOnEveryExit(t *testing.T) {
 // TestLock_ContendsAcrossHandles pins the property the scheme rests on: two Dir
 // values over the same path — in this process or another — really do wait for
 // each other, because the lock is a file lock rather than a mutex.
+// Verifies: LCK-001
 func TestLock_ContendsAcrossHandles(t *testing.T) {
 	path := t.TempDir()
 
@@ -103,6 +108,7 @@ func TestLock_ContendsAcrossHandles(t *testing.T) {
 
 // TestSharedTransactionsRunConcurrently is the other half: reads and appends
 // must not serialise against each other, only against a rewrite.
+// Verifies: LCK-001
 func TestSharedTransactionsRunConcurrently(t *testing.T) {
 	path := t.TempDir()
 

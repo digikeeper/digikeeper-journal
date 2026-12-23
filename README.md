@@ -4,6 +4,8 @@
 
 Tech stack: HTTP service + JSONL storage + SQLite index.
 
+See [SPEC.md](SPEC.md) for the journal invariants and how to trace them to code and tests.
+
 ## API
 [https://huma.rocks/features/openapi-generation/](https://huma.rocks/features/openapi-generation/)
 
@@ -16,7 +18,8 @@ Copy `.env.example` → `.env`.
 ```bash
 just build   # → ./bin/server
 just run     # go run; loads local .env
-just lint    # golangci-lint
+just lint    # spec links, golangci-lint and go fix -diff
+just unit    # spec links and behavioral tests
 just fmt     # golangci-lint --fix
 ```
 

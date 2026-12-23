@@ -16,28 +16,16 @@ import (
 // empty case releases the lock through the same path as every other exit.
 var errNothingToCompact = errors.New("compact: nothing to compact")
 
-// Compact drains applied candidates for a partition by rewriting the records.
-//
-//  1. Take the data directory's exclusive lock.
-//  2. Read applied/{partition} — if empty, nothing to do.
-//  3. Read all records from journal/{partition}.
-//  4. Substitute: replace matching records; append unmatched applied candidates.
-//  5. Atomic rewrite (write-temp → fsync → rename via renameio).
-//  6. Delete compacted candidates from applied/.
-//  7. Rebuild index for the rewritten partition.
-//  8. Append event to candidate audit.
-//
-// Steps 6–8 are best-effort. If they fail, next compaction sees the same
-// applied candidates; the revision CAS in applyCandidate detects them as
-// already applied, skips them (not counted in appliedCount/audit), and
-// deletes them. The end state is idempotent.
+// Compact installs the rewrite before best-effort cleanup, indexing and audit.
+// If cleanup fails, the revision check makes a retry safe.
+// Enforces: CMP-003, REV-004, LCK-001
 func (s *Service) Compact(ctx context.Context, req CompactRequest) error {
 	var appliedCount, totalRecords int
 
 	// Stop the world for the whole sequence:
 	//  read a partition and rewrite it
 	err := s.lock.WithExclusive(ctx, func(tx storefs.WriteTx) error {
-		// 2. Read applied candidates. Inside the lock, so the set compacted is
+		// Read applied candidates. Inside the lock, so the set compacted is
 		// the set that was there when the journal was read.
 		applied, err := s.candidates.ListApplied(ctx, tx, req.Partition)
 		if err != nil {
@@ -49,22 +37,22 @@ func (s *Service) Compact(ctx context.Context, req CompactRequest) error {
 			return errNothingToCompact
 		}
 
-		// 3. Read all records.
+		// Read all records.
 		records, err := s.journalStorage.ReadPartition(ctx, tx, req.Partition)
 		if err != nil {
 			return fmt.Errorf("compact: read partition %s: %w", req.Partition, err)
 		}
 
-		// 4. Substitute.
+		// Substitute.
 		rewritten, count := s.applySubstitutions(records, applied)
 		appliedCount, totalRecords = count, len(rewritten)
 
-		// 5. Atomic rewrite.
+		// Atomic rewrite.
 		if err := s.journalStorage.ReplacePartition(ctx, tx, req.Partition, rewritten); err != nil {
 			return fmt.Errorf("compact: rewrite partition %s: %w", req.Partition, err)
 		}
 
-		// 6. Delete compacted candidates (best-effort).
+		// Delete compacted candidates (best-effort).
 		ids := make([]string, len(applied))
 		for i, c := range applied {
 			ids[i] = c.ID
@@ -75,15 +63,15 @@ func (s *Service) Compact(ctx context.Context, req CompactRequest) error {
 				slog.Any("error", err))
 		}
 
-		// 7. Rebuild index (best-effort).
+		// Rebuild index (best-effort).
 		if err := s.index.RebuildPartition(ctx, req.Partition, rewritten); err != nil {
 			s.logger.ErrorContext(ctx, "index rebuild failed, partition is consistent but index may be stale",
 				slog.String("partition", req.Partition.String()),
 				slog.Any("error", err))
 		}
 
-		// 8. Candidate audit (best-effort).
-		event := CandidateAuditEvent{
+		// Candidate audit (best-effort).
+		event := model.CandidateAuditEvent{
 			Partition:    req.Partition,
 			AppliedCount: appliedCount,
 			CompletedAt:  time.Now().UTC(),
@@ -113,6 +101,7 @@ func (s *Service) Compact(ctx context.Context, req CompactRequest) error {
 
 // applySubstitutions replaces records whose ID matches an applied candidate and
 // appends applied candidates with no matching record to the end of the partition.
+// Enforces: CMP-001, CMP-003
 func (s *Service) applySubstitutions(
 	records []core.Record,
 	applied []model.Candidate,
@@ -154,6 +143,7 @@ func (s *Service) applySubstitutions(
 	return result, appliedCount
 }
 
+// Enforces: CMP-002, REC-002
 func (s *Service) applyCandidate(current core.Record, candidate model.Candidate) (core.Record, bool) {
 	replacement := candidate.Record
 	currentRevision := normalizedRevision(current.Meta.Revision)

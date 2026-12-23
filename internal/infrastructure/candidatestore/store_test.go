@@ -2,7 +2,6 @@ package candidatestore
 
 import (
 	"context"
-	"errors"
 	"testing"
 	"time"
 
@@ -15,6 +14,7 @@ import (
 	"github.com/digikeeper/digikeeper-journal/internal/infrastructure/storefs"
 )
 
+// Verifies: REV-004
 func TestStoreCandidateLifecycle(t *testing.T) {
 	t.Parallel()
 
@@ -52,6 +52,7 @@ func TestStoreCandidateLifecycle(t *testing.T) {
 	})
 }
 
+// Verifies: REV-004
 func TestStoreMoveCandidatesAppliedConflict(t *testing.T) {
 	t.Parallel()
 
@@ -67,7 +68,7 @@ func TestStoreMoveCandidatesAppliedConflict(t *testing.T) {
 		second := testCandidate("candidate-b", "record-b")
 		second.Action = commandmodel.ApplyResolution
 		err := store.MoveCandidates(ctx, tx, partition, []commandmodel.Candidate{second}, nil)
-		require.True(t, errors.Is(err, errs.ErrConflict))
+		require.ErrorIs(t, err, errs.ErrConflict)
 	})
 }
 

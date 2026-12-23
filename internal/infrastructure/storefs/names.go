@@ -27,6 +27,7 @@ const (
 	CandidateAuditKind = "candidateaudit"
 )
 
+// Enforces: STO-003, REV-004
 func CandidateDir(state core.CandidateState) (string, bool) {
 	switch state {
 	case core.CandidatePending, core.CandidateApplied, core.CandidateDenied:
@@ -58,7 +59,7 @@ func candidateDirs() []string {
 //	2026/2026-09-12_journal.jsonl
 func PartitionKey(kind string, p core.Partition) string {
 	year := strconv.Itoa(p.Year())
-	fileName := p.String() + "_" + string(kind) + JSONLExt
+	fileName := p.String() + "_" + kind + JSONLExt
 	return path.Join(year, fileName)
 }
 

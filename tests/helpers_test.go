@@ -115,8 +115,15 @@ func writeTestSchema(t *testing.T, schemaDir string) {
 func setupTestServer(t *testing.T) *httptest.Server {
 	t.Helper()
 
-	dir, err := storefs.Open(t.TempDir())
+	srv, _, _ := openTestServer(t, t.TempDir())
+	return srv
+}
+
+func openTestServer(t *testing.T, path string) (*httptest.Server, *storefs.Dir, *index.Store) {
+	t.Helper()
+	dir, err := storefs.Open(path)
 	require.NoError(t, err, "open data dir")
+	t.Cleanup(func() { _ = dir.Close() })
 
 	writeTestSchema(t, dir.SchemaDir())
 	schemaFS, err := dir.SchemaFS()
@@ -136,7 +143,7 @@ func setupTestServer(t *testing.T) *httptest.Server {
 
 	qryStore := querystore.NewStore(dir, idx)
 
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 
 	srcRepo, err := sourcerepo.New()
 	require.NoError(t, err, "init sources")
@@ -228,7 +235,7 @@ func setupTestServer(t *testing.T) *httptest.Server {
 
 	srv := httptest.NewServer(handler)
 	t.Cleanup(srv.Close)
-	return srv
+	return srv, dir, idx
 }
 
 func newTestRequest(t *testing.T, method, url string, body io.Reader) *http.Request {

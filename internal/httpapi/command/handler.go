@@ -56,6 +56,7 @@ type AppendOutput struct {
 	}
 }
 
+// Enforces: STO-002
 func (h *Handler) AppendRecord(ctx context.Context, input *AppendInput) (*AppendOutput, error) {
 	record, err := h.svc.AppendRecord(ctx, domainAppend.AppendRequest{Type: input.Body.Type, Timestamp: input.Body.Timestamp, Facets: input.Body.Facets, Data: input.Body.Data, ClientID: input.ClientID}, sloghttp.GetRequestIDFromContext(ctx))
 	switch {

@@ -84,6 +84,7 @@ func TestStoreSearch(t *testing.T) {
 	}
 }
 
+// Verifies: IDX-001
 func TestStoreInsertMergesFileMetadata(t *testing.T) {
 	t.Parallel()
 
@@ -118,6 +119,7 @@ func TestStoreInsertMergesFileMetadata(t *testing.T) {
 	assert.ElementsMatch(t, []string{"note", "exercise"}, results[0].Types)
 }
 
+// Verifies: IDX-001
 func TestStoreRebuildPartition(t *testing.T) {
 	t.Parallel()
 
@@ -154,6 +156,7 @@ func TestStoreRebuildPartition(t *testing.T) {
 	assert.Equal(t, mustParseTime(t, "2026-03-08T14:00:00.987Z"), results[0].MaxTS)
 }
 
+// Verifies: IDX-001
 func TestStoreRebuildPartitionEmptyDeletesRow(t *testing.T) {
 	t.Parallel()
 

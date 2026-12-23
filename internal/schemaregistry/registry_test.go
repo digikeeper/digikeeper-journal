@@ -1,7 +1,6 @@
 package schemaregistry
 
 import (
-	"errors"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -32,11 +31,12 @@ func TestLoadCompilesDraft2020SchemaAndValidatesRecord(t *testing.T) {
 		"occurred": "not-a-timestamp",
 	}))
 	require.Error(t, err)
-	require.True(t, errors.Is(err, ErrInvalidRecord))
+	require.ErrorIs(t, err, ErrInvalidRecord)
 }
 
 // Validate must see the bytes storage writes: jsonx encodes a nil facet slice
 // as [], so the schema has to judge [] rather than null.
+// Verifies: SCH-001
 func TestValidateMatchesStoredEncoding(t *testing.T) {
 	t.Parallel()
 
@@ -53,6 +53,7 @@ func TestValidateMatchesStoredEncoding(t *testing.T) {
 	require.NoError(t, registry.Validate("note", 1, record))
 }
 
+// Verifies: SCH-001
 func TestLoadRejectsSchemaThatCannotCompile(t *testing.T) {
 	t.Parallel()
 
@@ -61,6 +62,7 @@ func TestLoadRejectsSchemaThatCannotCompile(t *testing.T) {
 	require.ErrorContains(t, err, "compile schema")
 }
 
+// Verifies: SCH-001
 func TestLoadRejectsNonDraft2020Schema(t *testing.T) {
 	t.Parallel()
 

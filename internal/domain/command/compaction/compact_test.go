@@ -2,7 +2,6 @@ package compaction
 
 import (
 	"bytes"
-	"io"
 	"log/slog"
 	"testing"
 
@@ -13,6 +12,7 @@ import (
 	"github.com/digikeeper/digikeeper-journal/internal/domain/core"
 )
 
+// Verifies: CMP-001, CMP-002
 func TestApplySubstitutions_ReplacesAndAppendsMissingCandidates(t *testing.T) {
 	t.Parallel()
 
@@ -40,6 +40,7 @@ func TestApplySubstitutions_ReplacesAndAppendsMissingCandidates(t *testing.T) {
 	assert.Equal(t, core.Record{ID: "record-c", Type: "added", Meta: core.RecordMeta{Revision: 2}}, rewritten[2])
 }
 
+// Verifies: CMP-003
 func TestApplySubstitutions_ReapplyIsIdempotent(t *testing.T) {
 	t.Parallel()
 
@@ -70,5 +71,29 @@ func TestApplySubstitutions_ReapplyIsIdempotent(t *testing.T) {
 }
 
 func newTestService() *Service {
-	return &Service{logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	return &Service{logger: slog.New(slog.DiscardHandler)}
+}
+
+// Verifies: CMP-001, CMP-002, CMP-003
+func FuzzCompactionRetry(f *testing.F) {
+	f.Add(uint16(0))
+	f.Add(uint16(42))
+	f.Fuzz(func(t *testing.T, revision uint16) {
+		svc := newTestService()
+		row := core.Record{ID: "a", Type: "old", Meta: core.RecordMeta{Revision: int(revision)}}
+		proposal := row
+		proposal.Type = "new"
+		applied := []model.Candidate{{RecordID: "a", Record: proposal}}
+		first, count := svc.applySubstitutions([]core.Record{row}, applied)
+		require.Equal(t, 1, count)
+		proposal.Meta.Revision = max(1, int(revision)) + 1
+		require.Equal(t, []core.Record{proposal}, first)
+		again, count := svc.applySubstitutions(first, applied)
+		require.Zero(t, count)
+		require.Equal(t, []core.Record{proposal}, again)
+		applied[0].Record.Meta.Revision = proposal.Meta.Revision + 1
+		unchanged, count := svc.applySubstitutions(first, applied)
+		require.Zero(t, count)
+		require.Equal(t, []core.Record{proposal}, unchanged)
+	})
 }

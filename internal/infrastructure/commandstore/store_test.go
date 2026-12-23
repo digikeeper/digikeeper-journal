@@ -2,7 +2,6 @@ package commandstore
 
 import (
 	"context"
-	"errors"
 	"testing"
 	"time"
 
@@ -70,7 +69,7 @@ func TestStoreReadRecord(t *testing.T) {
 		assert.Equal(t, want.Type, got.Type)
 
 		_, err = store.ReadRecord(ctx, tx, "missing", partition)
-		require.True(t, errors.Is(err, errs.ErrRecordNotFound))
+		require.ErrorIs(t, err, errs.ErrRecordNotFound)
 		return nil
 	}))
 }

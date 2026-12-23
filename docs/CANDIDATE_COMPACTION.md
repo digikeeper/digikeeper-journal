@@ -29,7 +29,7 @@ Possible directory layout:
 - validate candidate shape
 - create candidates/pending/{partition} if needed
 - append candidate to candidates/pending/{partition}
-- if another pending candidate exists for the same record_id, still append and log duplicate
+- if another pending candidate exists for the same record_id, still append
 Limitations:
 - submit is blocked during any resolve or compaction (this is a simplification of locking; see ARCHITECTURE.md § Locking)
 - submit is allowed while candidates/applied/{partition} exists
@@ -39,11 +39,10 @@ Limitations:
 - resolves the whole pending partition at once
 - every candidate becomes either applied or denied
 - for one record_id, at most one candidate may be applied
-- collision case is exceptional -> current outcome is deny all
-- successful resolve always creates both: candidates/applied/{partition} and candidates/denied/{partition}
-- resolved candidates are removed from candidates/pending/{partition} atomically
+- conflicting approvals reject the entire batch
+- write nonempty destinations before removing pending candidates
 Limitation:
-- resolve is blocked if candidates/applied/{partition} already exists
+- resolve is blocked while the applied batch is nonempty
 - writing applied/denied and removing pending should be atomic or idempotent
 
 ### Compact
@@ -57,33 +56,14 @@ Limitation:
 Notes:
 - denied/{partition} is independent from compaction
 
-## Main invariants
-- canonical state lives in journal/{partition}
-- unresolved candidates live in candidates/pending/{partition}
-- resolve is atomic and partition-wide
-- successful resolve always creates both candidates/applied/{partition} and candidates/denied/{partition}
-- at most one unresolved applied candidate batch may exist per partition
-- compaction is replace-or-append by record_id
+## Guarantees and recovery
 
+See [review](../internal/domain/command/candidate/SPEC.md), [compaction](../internal/domain/command/compaction/SPEC.md) and [locking](../internal/domain/core/SPEC.md) for the rules. If cleanup
+fails after a successful rewrite, retry the same applied batch. The revision
+check prevents a second application. Index rebuilding and audit are best effort.
 
-## Failure rules
+## Proposed audit events
 
-If resolve fails before atomic replacement completes, committed state must remain readable and consistent.
-
-If compaction installs the new record successfully but fails to delete applied/{partition}, keep applied/{partition} and allow retry.
-Re-running compaction on the same applied batch must be safe -> idempotent.
-
-Locking and protocol restrictions
-
-Per partition:
-- submit and resolve do not overlap
-- resolve and compaction do not overlap
-- if applied/{partition} exists, resolve is blocked
-- submit may continue while applied/{partition} exists
-
-## Journal
-
-journal/ is temporary trace audit
 Useful event types:
 - candidate_submitted
 - candidate_duplicate_detected

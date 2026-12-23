@@ -1,12 +1,16 @@
 package tests
 
 import (
+	"bytes"
 	"net/http"
+	"os"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/digikeeper/digikeeper-journal/internal/domain/core"
 	"github.com/digikeeper/digikeeper-journal/internal/jsonx"
 )
 
@@ -49,8 +53,9 @@ func TestPostThenGet(t *testing.T) {
 	assert.Equal(t, "2026-03-08T14:30:00Z", found.Attributes.Timestamp)
 }
 
+// Verifies: REC-002, REV-004, CMP-002, CMP-003
 func TestCandidateResolveAndCompactFlow(t *testing.T) {
-	srv := setupTestServer(t)
+	srv, dir, _ := openTestServer(t, t.TempDir())
 
 	appendResp := postJSON(t, srv.URL+"/v1/journal",
 		`{"type":"note","ts":"2026-03-08T10:00:00Z","facets":{"topic":["work"]},"d":{"note":"original"}}`)
@@ -93,6 +98,12 @@ func TestCandidateResolveAndCompactFlow(t *testing.T) {
 	assert.Equal(t, "apply", resolved.Data[0].Attributes.Action)
 	assert.Equal(t, "tester", resolved.Data[0].Attributes.ResolvedBy)
 
+	partition, err := core.ParsePartition("2026-03-08")
+	require.NoError(t, err)
+	path, err := dir.CandidatePath(core.CandidateApplied, partition)
+	require.NoError(t, err)
+	applied, err := os.ReadFile(path)
+	require.NoError(t, err)
 	compactResp := postJSON(t, srv.URL+"/v1/compaction", `{"partition":"2026-03-08"}`)
 	defer closeResponseBody(t, compactResp)
 	require.Equal(t, http.StatusOK, compactResp.StatusCode)
@@ -106,12 +117,31 @@ func TestCandidateResolveAndCompactFlow(t *testing.T) {
 	assert.Equal(t, appended.Data.ID, queried.Data[0].ID)
 	assert.Equal(t, "corrected text", queried.Data[0].Attributes.Data["note"])
 	assert.Equal(t, 2, queried.Data[0].Attributes.Meta.Revision)
+	before, after := appended.Data.Attributes, queried.Data[0].Attributes
+	assert.Equal(t, before.RequestID, after.RequestID)
+	assert.Equal(t, before.CreatedAt, after.CreatedAt)
+	assert.Equal(t, before.Timestamp, after.Timestamp)
+	assert.Equal(t, before.Meta.Source, after.Meta.Source)
 
+	// Recreate the state after a failed cleanup, then retry the same batch.
+	require.NoError(t, os.WriteFile(path, applied, 0o600))
 	compactAgainResp := postJSON(t, srv.URL+"/v1/compaction", `{"partition":"2026-03-08"}`)
 	defer closeResponseBody(t, compactAgainResp)
 	require.Equal(t, http.StatusOK, compactAgainResp.StatusCode)
+	audit, err := os.ReadFile(dir.AuditPath(partition))
+	require.NoError(t, err)
+	var counts []int
+	for line := range bytes.Lines(audit) {
+		var event struct {
+			Applied int `json:"applied_count"`
+		}
+		require.NoError(t, jsonx.Unmarshal(line, &event))
+		counts = append(counts, event.Applied)
+	}
+	require.Equal(t, []int{1, 0}, counts)
 }
 
+// Verifies: REV-001, REV-002
 func TestResolveCandidatesIncompleteResolution(t *testing.T) {
 	srv := setupTestServer(t)
 	recordID := appendTestRecord(t, srv)
@@ -126,6 +156,7 @@ func TestResolveCandidatesIncompleteResolution(t *testing.T) {
 	assert.Equal(t, http.StatusUnprocessableEntity, resp.StatusCode)
 }
 
+// Verifies: REV-003
 func TestResolveCandidatesRejectsMultipleApplyForRecord(t *testing.T) {
 	srv := setupTestServer(t)
 	recordID := appendTestRecord(t, srv)
@@ -138,4 +169,50 @@ func TestResolveCandidatesRejectsMultipleApplyForRecord(t *testing.T) {
 	})
 	defer closeResponseBody(t, resp)
 	assert.Equal(t, http.StatusUnprocessableEntity, resp.StatusCode)
+}
+
+// Verifies: REV-002, REV-003
+func TestInvalidDecisionsLeaveCandidatePending(t *testing.T) {
+	srv := setupTestServer(t)
+	id := submitTestCandidate(t, srv, appendTestRecord(t, srv), "edit", []string{"a"})
+	resolve := func(items string) int {
+		t.Helper()
+		body := `{"partition":"2026-03-08","resolutions":[` + items + `]}`
+		resp := postJSONWithHeaders(t, srv.URL+"/v1/candidates/resolve", body, map[string]string{"X-Resolved-By": "tester"})
+		defer closeResponseBody(t, resp)
+		return resp.StatusCode
+	}
+	apply := `{"candidate_id":"` + id + `","action":"apply"}`
+	deny := `{"candidate_id":"` + id + `","action":"deny"}`
+	require.Equal(t, http.StatusUnprocessableEntity, resolve(apply+","+deny))
+	require.Equal(t, http.StatusUnprocessableEntity, resolve(apply+","+apply))
+	require.Equal(t, http.StatusNotFound, resolve(`{"candidate_id":"unknown","action":"deny"}`))
+	require.Equal(t, http.StatusUnprocessableEntity, resolve(`{"candidate_id":"`+id+`","action":"unknown"}`))
+	require.Equal(t, http.StatusOK, resolve(deny))
+}
+
+// Verifies: REC-001, STO-001, STO-002
+func TestAppendWithFailedIndexSurvivesReopen(t *testing.T) {
+	path := t.TempDir()
+	var saved singleResponse
+	t.Run("append", func(t *testing.T) {
+		srv, _, idx := openTestServer(t, path)
+		require.NoError(t, idx.Close())
+		resp := postJSON(t, srv.URL+"/v1/journal", `{"type":"note","ts":"2026-03-08T10:00:00Z","facets":{},"d":{"note":"saved"}}`)
+		defer closeResponseBody(t, resp)
+		require.Equal(t, http.StatusAccepted, resp.StatusCode)
+		require.NoError(t, jsonx.UnmarshalRead(resp.Body, &saved))
+		require.NotEmpty(t, saved.Data.ID)
+	})
+	if t.Failed() {
+		return
+	}
+	_, dir, _ := openTestServer(t, path)
+	p := core.PartitionFromTime(time.Date(2026, 3, 8, 0, 0, 0, 0, time.UTC))
+	data, err := os.ReadFile(dir.JournalPath(p))
+	require.NoError(t, err)
+	var row core.Record
+	require.NoError(t, jsonx.Unmarshal(data, &row))
+	require.Equal(t, saved.Data.ID, row.ID)
+	require.Equal(t, "saved", row.Data["note"])
 }

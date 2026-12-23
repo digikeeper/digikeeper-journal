@@ -63,6 +63,7 @@ func NewJSONLWriter(dir, fileType string) *JSONLWriter {
 	}
 }
 
+// Enforces: REC-001, STO-001
 func (w *JSONLWriter) Append(record core.Record) (string, error) {
 	line, err := jsonx.Marshal(record)
 	if err != nil {
@@ -197,6 +198,8 @@ func (w *JSONLWriter) Close() error {
 // ReplaceFile atomically rewrites relPath with records:
 //
 //	write tmp → fsync → rename → evict cache
+//
+// Enforces: CMP-003
 func (w *JSONLWriter) ReplaceFile(relPath string, records []core.Record) error {
 	fpath := filepath.Join(w.dir, relPath)
 	tmpPath := fpath + storefs.CompactTmpSuffix
